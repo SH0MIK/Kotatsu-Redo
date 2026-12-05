@@ -2,6 +2,7 @@
 #include <discordpp.h>
 
 #include <jni.h>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <optional>
