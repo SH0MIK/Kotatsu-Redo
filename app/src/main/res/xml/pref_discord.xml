@@ -6,8 +6,8 @@
 		android:defaultValue="false"
 		android:icon="@drawable/ic_discord"
 		android:key="discord_rpc"
+		android:summary="@string/discord_rpc_summary"
 		android:layout="@layout/preference_toggle_header"
 		android:title="@string/discord_share_reading" />
-
 
 </androidx.preference.PreferenceScreen>
