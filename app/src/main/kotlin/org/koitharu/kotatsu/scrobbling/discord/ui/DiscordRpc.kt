@@ -87,12 +87,17 @@ class DiscordRpc @Inject constructor(
 			return
 		}
 
-		if (initialized.compareAndSet(false, true)) {
-			DiscordSocialRpc.initialize(appId)
-			callbackJob = coroutineScope.launch {
-				while (isActive) {
-					DiscordSocialRpc.runCallbacks()
-					delay(CALLBACK_INTERVAL)
+		if (!initialized.get()) {
+			synchronized(initialized) {
+				if (!initialized.get()) {
+					DiscordSocialRpc.initialize(appId)
+					initialized.set(true)
+					callbackJob = coroutineScope.launch {
+						while (isActive) {
+							DiscordSocialRpc.runCallbacks()
+							delay(CALLBACK_INTERVAL)
+						}
+					}
 				}
 			}
 		}
