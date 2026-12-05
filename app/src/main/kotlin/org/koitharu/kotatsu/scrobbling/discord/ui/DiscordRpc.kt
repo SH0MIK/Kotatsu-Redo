@@ -23,7 +23,6 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.lifecycleScope
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.reader.ui.pager.ReaderUiState
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
 private const val BUTTON_TEXT_LIMIT = 32
@@ -41,7 +40,7 @@ class DiscordRpc @Inject constructor(
 	private val appId = context.getString(R.string.discord_app_id).toLong()
 	private val appName = context.getString(R.string.app_name)
 	private val appIcon = context.getString(R.string.app_icon_url)
-	private val initialized = AtomicBoolean(false)
+	private var initialized = false
 
 	private var lastUpdate = 0L
 	private var lastStartTimestamp = 0L
@@ -54,19 +53,35 @@ class DiscordRpc @Inject constructor(
 
 	override fun onCleared() {
 		clearRpc()
-		callbackJob?.cancel()
-		callbackJob = null
 	}
 
 	@Synchronized
 	fun clearRpc() {
 		rpcUpdateJob?.cancel()
 		rpcUpdateJob = null
-		if (initialized.get()) {
+		callbackJob?.cancel()
+		callbackJob = null
+		if (initialized) {
 			DiscordSocialRpc.clear()
 		}
 		lastUpdate = 0L
 		lastStartTimestamp = 0L
+	}
+
+	@Synchronized
+	private fun ensureInitialized() {
+		if (!initialized) {
+			DiscordSocialRpc.initialize(appId)
+			initialized = true
+		}
+		if (callbackJob?.isActive != true) {
+			callbackJob = coroutineScope.launch {
+				while (isActive) {
+					DiscordSocialRpc.runCallbacks()
+					delay(CALLBACK_INTERVAL)
+				}
+			}
+		}
 	}
 
 	/**
@@ -87,20 +102,7 @@ class DiscordRpc @Inject constructor(
 			return
 		}
 
-		if (!initialized.get()) {
-			synchronized(initialized) {
-				if (!initialized.get()) {
-					DiscordSocialRpc.initialize(appId)
-					initialized.set(true)
-					callbackJob = coroutineScope.launch {
-						while (isActive) {
-							DiscordSocialRpc.runCallbacks()
-							delay(CALLBACK_INTERVAL)
-						}
-					}
-				}
-			}
-		}
+		ensureInitialized()
 
 		val details = manga.title
 		val chapterState = context.getString(
