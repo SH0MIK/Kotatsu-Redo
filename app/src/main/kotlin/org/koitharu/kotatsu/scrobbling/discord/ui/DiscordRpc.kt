@@ -78,7 +78,10 @@ class DiscordRpc @Inject constructor(
 
 	@AnyThread
 	fun updateRpc(manga: Manga, state: ReaderUiState) {
-		if (!settings.isDiscordRpcEnabled) return
+		if (!settings.isDiscordRpcEnabled) {
+			clearRpc()
+			return
+		}
 		if (settings.isDiscordRpcSkipNsfw && manga.isNsfw()) {
 			clearRpc()
 			return
