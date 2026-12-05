@@ -17,6 +17,7 @@ import okio.utf8Size
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.LocalizedAppContext
 import org.koitharu.kotatsu.core.model.appUrl
+import org.koitharu.kotatsu.core.model.getTitle
 import org.koitharu.kotatsu.core.model.isNsfw
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.lifecycleScope
@@ -53,14 +54,14 @@ class DiscordRpc @Inject constructor(
 
 	override fun onCleared() {
 		clearRpc()
+		callbackJob?.cancel()
+		callbackJob = null
 	}
 
 	@Synchronized
 	fun clearRpc() {
 		rpcUpdateJob?.cancel()
 		rpcUpdateJob = null
-		callbackJob?.cancel()
-		callbackJob = null
 		if (initialized.get()) {
 			DiscordSocialRpc.clear()
 		}
