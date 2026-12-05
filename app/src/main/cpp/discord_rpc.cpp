@@ -74,7 +74,7 @@ Java_org_koitharu_kotatsu_scrobbling_discord_ui_DiscordSocialRpc_nativeUpdate(
 
     if (startTimestamp > 0) {
         discordpp::ActivityTimestamps timestamps;
-        timestamps.SetStart(static_cast<uint64_t>(startTimestamp));
+        timestamps.SetStart(static_cast<uint64_t>(startTimestamp / 1000));
         activity.SetTimestamps(timestamps);
     }
 
