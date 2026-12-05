@@ -42,6 +42,7 @@ extern "C" JNIEXPORT void JNICALL
 Java_org_koitharu_kotatsu_scrobbling_discord_ui_DiscordSocialRpc_nativeUpdate(
     JNIEnv* env,
     jobject,
+    jstring nameValue,
     jstring detailsValue,
     jstring stateValue,
     jstring largeImageValue,
@@ -58,6 +59,7 @@ Java_org_koitharu_kotatsu_scrobbling_discord_ui_DiscordSocialRpc_nativeUpdate(
     if (!client) return;
 
     discordpp::Activity activity;
+    activity.SetName(fromJava(env, nameValue));
     activity.SetType(discordpp::ActivityTypes::Watching);
     activity.SetDetails(optionalString(fromJava(env, detailsValue)));
     activity.SetState(optionalString(fromJava(env, stateValue)));
@@ -103,5 +105,6 @@ extern "C" JNIEXPORT void JNICALL
 Java_org_koitharu_kotatsu_scrobbling_discord_ui_DiscordSocialRpc_nativeRunCallbacks(
     JNIEnv*, jobject
 ) {
-    discordpp::RunCallbacks();
+    std::lock_guard<std::mutex> lock(clientMutex);
+    if (client) discordpp::RunCallbacks();
 }
