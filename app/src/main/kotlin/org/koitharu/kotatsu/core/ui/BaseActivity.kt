@@ -78,6 +78,9 @@ abstract class BaseActivity<B : ViewBinding> :
 			enableEdgeToEdge()
 		}
 		super.onCreate(savedInstanceState)
+		if (settings.isDiscordRpcEnabled) {
+			com.discord.socialsdk.DiscordSocialSdkInit.setEngineActivity(this)
+		}
 	}
 
 	override fun onPostCreate(savedInstanceState: Bundle?) {
