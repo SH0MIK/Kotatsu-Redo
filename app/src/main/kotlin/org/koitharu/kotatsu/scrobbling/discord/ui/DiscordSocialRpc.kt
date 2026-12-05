@@ -23,6 +23,7 @@ internal object DiscordSocialRpc {
 	}
 
 	fun update(
+		name: String,
 		details: String,
 		state: String,
 		largeImage: String?,
@@ -37,6 +38,7 @@ internal object DiscordSocialRpc {
 	) {
 		if (!initialized) return
 		nativeUpdate(
+			name,
 			details,
 			state,
 			largeImage.orEmpty(),
@@ -61,6 +63,7 @@ internal object DiscordSocialRpc {
 
 	private external fun nativeInit(applicationId: Long)
 	private external fun nativeUpdate(
+		name: String,
 		details: String,
 		state: String,
 		largeImage: String,
