@@ -122,6 +122,7 @@ class DiscordRpc @Inject constructor(
 				lastStartTimestamp = System.currentTimeMillis()
 			}
 			DiscordSocialRpc.update(
+				name = appName,
 				details = details,
 				state = chapterState,
 				largeImage = manga.coverUrl,
