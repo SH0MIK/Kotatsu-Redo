@@ -118,7 +118,13 @@ android {
 			applicationIdSuffix = '.nightly'
 		}
 	}
+	externalNativeBuild {
+		cmake {
+			path file('src/main/cpp/CMakeLists.txt')
+		}
+	}
 	buildFeatures {
+		prefab true
 		viewBinding true
 		buildConfig true
 		compose true
@@ -299,7 +305,7 @@ dependencies {
 	implementation libs.ssiv
 	implementation libs.disk.lru.cache
 	implementation libs.markwon
-	implementation libs.kizzyrpc
+	implementation(files('libs/discord_partner_sdk-arm.aar'))
 
 	implementation libs.acra.dialog
 	implementation libs.sentry.android
