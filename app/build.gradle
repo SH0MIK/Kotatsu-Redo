@@ -1,5 +1,24 @@
 import java.time.LocalDateTime
 
+// Discord Partner SDK is pinned to the exact binary blob retained on the previous feature branch.
+// Download it only when absent, then verify its Git object SHA before Gradle consumes it.
+def discordSdkAar = file("$buildDir/dependencies/discord_partner_sdk-arm.aar")
+if (!discordSdkAar.exists()) {
+	discordSdkAar.parentFile.mkdirs()
+	def sdkUrl = new URL('https://raw.githubusercontent.com/SH0MIK/Kotatsu-Redo/45122c4512e0dc97b4677ba4fde6d96f8b65dc25/app/libs/discord_partner_sdk-arm.aar')
+	def connection = sdkUrl.openConnection()
+	connection.connectTimeout = 15000
+	connection.readTimeout = 60000
+	def sdkBytes = connection.inputStream.withCloseable { it.bytes }
+	def gitBlobDigest = java.security.MessageDigest.getInstance('SHA-1')
+	gitBlobDigest.update(("blob ${sdkBytes.length}\u0000").getBytes('UTF-8'))
+	def actualSdkBlobSha = gitBlobDigest.digest(sdkBytes).encodeHex().toString()
+	if (actualSdkBlobSha != 'f27fe800f673307e5d51fd9d12d767de306d6d8d') {
+		throw new GradleException("Discord Partner SDK download checksum mismatch: ${actualSdkBlobSha}")
+	}
+	discordSdkAar.bytes = sdkBytes
+}
+
 plugins {
 	id 'com.android.application'
 	id 'kotlin-android'
@@ -119,7 +138,13 @@ android {
 			applicationIdSuffix = '.nightly'
 		}
 	}
+	externalNativeBuild {
+		cmake {
+			path file('src/main/cpp/CMakeLists.txt')
+		}
+	}
 	buildFeatures {
+		prefab true
 		viewBinding true
 		buildConfig true
 		compose true
@@ -307,6 +332,8 @@ dependencies {
 	implementation libs.ssiv
 	implementation libs.disk.lru.cache
 	implementation libs.markwon
+
+	implementation(files(discordSdkAar))
 
 	implementation libs.acra.dialog
 	implementation libs.sentry.android
