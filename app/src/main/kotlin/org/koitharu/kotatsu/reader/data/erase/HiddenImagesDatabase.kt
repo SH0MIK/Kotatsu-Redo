@@ -1,7 +1,6 @@
 package org.koitharu.kotatsu.reader.data.erase
 
 import android.content.Context
-import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -15,7 +14,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
-import androidx.room.migration.AutoMigrationSpec
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import dagger.Module
 import dagger.Provides
@@ -192,31 +191,101 @@ abstract class HiddenImagesDao {
 @Database(
 	entities = [HiddenImageEntity::class, HiddenPageEntity::class, PageScanEntity::class],
 	version = 7,
-	autoMigrations = [
-		AutoMigration(from = 1, to = 2),
-		AutoMigration(from = 2, to = 3),
-		AutoMigration(from = 3, to = 4),
-		AutoMigration(from = 4, to = 5, spec = ForgetUnreliableMatches::class),
-		AutoMigration(from = 5, to = 6),
-		AutoMigration(from = 6, to = 7),
-	],
 )
 abstract class HiddenImagesDatabase : RoomDatabase() {
 	abstract fun getDao(): HiddenImagesDao
 }
 
 /**
- * Builds before this one could mistake ordinary pages for a cut off image, and what they concluded was saved:
- * pages hidden whole, and strips removed from their neighbours. All of that is worked out from the images the
- * reader erased, which stay, so it is dropped and found again by a matcher that gets it right.
+ * The earlier Room schema JSON files are absent from this fork, so KSP cannot generate the
+ * auto-migrations. Bring supported versions to the current schema with additive, idempotent SQL.
+ * Preserve saved rules; only discard derived matches for upgrades that cross the old 4 -> 5 reset.
  */
-class ForgetUnreliableMatches : AutoMigrationSpec {
+private class HiddenImagesMigration(fromVersion: Int) : Migration(fromVersion, 7) {
 
-	override fun onPostMigrate(db: SupportSQLiteDatabase) {
-		db.execSQL("DELETE FROM hidden_pages")
-		db.execSQL("DELETE FROM hidden_images WHERE parent_id IS NOT NULL")
-		db.execSQL("DELETE FROM page_scans")
+	override fun migrate(db: SupportSQLiteDatabase) {
+		db.execSQL(
+			"""CREATE TABLE IF NOT EXISTS hidden_images (
+				id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+				hash_horizontal INTEGER NOT NULL,
+				hash_vertical INTEGER NOT NULL,
+				mean INTEGER NOT NULL,
+				aspect REAL NOT NULL,
+				x_start REAL NOT NULL,
+				x_end REAL NOT NULL,
+				created_at INTEGER NOT NULL,
+				manga_title TEXT,
+				thumbnail BLOB,
+				signature BLOB,
+				page_id INTEGER,
+				y_start REAL,
+				pad_top REAL,
+				pad_bottom REAL,
+				parent_id INTEGER,
+				removes_rows INTEGER,
+				colour BLOB,
+				keypoints BLOB
+			)""",
+		)
+		listOf(
+			"signature" to "BLOB",
+			"page_id" to "INTEGER",
+			"y_start" to "REAL",
+			"pad_top" to "REAL",
+			"pad_bottom" to "REAL",
+			"parent_id" to "INTEGER",
+			"removes_rows" to "INTEGER",
+			"colour" to "BLOB",
+			"keypoints" to "BLOB",
+		).forEach { (column, definition) -> db.ensureColumn("hidden_images", column, definition) }
+
+		db.execSQL(
+			"""CREATE TABLE IF NOT EXISTS hidden_pages (
+				page_id INTEGER NOT NULL,
+				image_id INTEGER NOT NULL,
+				PRIMARY KEY(page_id),
+				FOREIGN KEY(image_id) REFERENCES hidden_images(id) ON UPDATE NO ACTION ON DELETE CASCADE
+			)""",
+		)
+		db.execSQL("CREATE INDEX IF NOT EXISTS index_hidden_pages_image_id ON hidden_pages(image_id)")
+
+		db.execSQL(
+			"""CREATE TABLE IF NOT EXISTS page_scans (
+				page_id INTEGER NOT NULL,
+				newest_rule_id INTEGER NOT NULL,
+				rule_ids TEXT NOT NULL,
+				is_hidden INTEGER NOT NULL,
+				source_width INTEGER NOT NULL,
+				source_height INTEGER NOT NULL,
+				bands TEXT NOT NULL,
+				patches TEXT NOT NULL,
+				scanned_at INTEGER NOT NULL,
+				matcher_version INTEGER NOT NULL DEFAULT 0,
+				PRIMARY KEY(page_id)
+			)""",
+		)
+		db.ensureColumn("page_scans", "matcher_version", "INTEGER NOT NULL DEFAULT 0")
+		db.execSQL("CREATE INDEX IF NOT EXISTS index_page_scans_scanned_at ON page_scans(scanned_at)")
+
+		if (fromVersion <= 4) {
+			db.execSQL("DELETE FROM hidden_pages")
+			db.execSQL("DELETE FROM hidden_images WHERE parent_id IS NOT NULL")
+			db.execSQL("DELETE FROM page_scans")
+		}
 	}
+}
+
+private fun SupportSQLiteDatabase.ensureColumn(table: String, column: String, definition: String) {
+	var exists = false
+	query("PRAGMA table_info(`$table`)").use { cursor ->
+		while (cursor.moveToNext()) {
+			if (cursor.getString(1) == column) {
+				exists = true
+				break
+			}
+		}
+	}
+	if (!exists) execSQL("ALTER TABLE `$table` ADD COLUMN `$column` $definition")
 }
 
 @Module
@@ -227,5 +296,6 @@ object HiddenImagesModule {
 	@Singleton
 	fun provideHiddenImagesDatabase(@ApplicationContext context: Context): HiddenImagesDatabase = Room
 		.databaseBuilder(context, HiddenImagesDatabase::class.java, "kotatsu-hidden-images-db")
+		.addMigrations(*Array(6) { HiddenImagesMigration(it + 1) })
 		.build()
 }
