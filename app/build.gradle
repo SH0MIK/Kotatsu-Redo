@@ -1,5 +1,19 @@
 import java.time.LocalDateTime
 
+plugins {
+	id 'com.android.application'
+	id 'kotlin-android'
+	id 'com.google.devtools.ksp'
+	id 'kotlin-parcelize'
+	id 'dagger.hilt.android.plugin'
+	id 'androidx.room'
+	id 'org.jetbrains.kotlin.plugin.serialization'
+	id 'org.jetbrains.kotlin.plugin.compose'
+	id 'io.sentry.android.gradle'
+	// enable if needed
+	// id 'dev.reformator.stacktracedecoroutinator'
+}
+
 // Discord Partner SDK is pinned to the exact binary blob retained on the previous feature branch.
 // Download it only when absent, then verify its Git object SHA before Gradle consumes it.
 def discordSdkAar = file("$buildDir/dependencies/discord_partner_sdk-arm.aar")
@@ -17,20 +31,6 @@ if (!discordSdkAar.exists()) {
 		throw new GradleException("Discord Partner SDK download checksum mismatch: ${actualSdkBlobSha}")
 	}
 	discordSdkAar.bytes = sdkBytes
-}
-
-plugins {
-	id 'com.android.application'
-	id 'kotlin-android'
-	id 'com.google.devtools.ksp'
-	id 'kotlin-parcelize'
-	id 'dagger.hilt.android.plugin'
-	id 'androidx.room'
-	id 'org.jetbrains.kotlin.plugin.serialization'
-	id 'org.jetbrains.kotlin.plugin.compose'
-	id 'io.sentry.android.gradle'
-	// enable if needed
-	// id 'dev.reformator.stacktracedecoroutinator'
 }
 
 // Reads a credential from local.properties, falling back to an environment variable for CI.
