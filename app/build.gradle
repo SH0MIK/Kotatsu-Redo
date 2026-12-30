@@ -19,7 +19,7 @@ plugins {
 def discordSdkAar = file("$buildDir/dependencies/discord_partner_sdk-arm.aar")
 if (!discordSdkAar.exists()) {
 	discordSdkAar.parentFile.mkdirs()
-	def sdkUrl = new URL('https://raw.githubusercontent.com/SH0MIK/Kotatsu-Redo/45122c4512e0dc97b4677ba4fde6d96f8b65dc25/app/libs/discord_partner_sdk-arm.aar')
+	def sdkUrl = new java.net.URL('https://raw.githubusercontent.com/SH0MIK/Kotatsu-Redo/45122c4512e0dc97b4677ba4fde6d96f8b65dc25/app/libs/discord_partner_sdk-arm.aar')
 	def connection = sdkUrl.openConnection()
 	connection.connectTimeout = 15000
 	connection.readTimeout = 60000
